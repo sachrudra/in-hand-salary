@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Take-home Calculator</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Inter', sans-serif;
+    background: #f6f8fb;
+    color: #0f172a;
+}
+
+.wrapper {
+    max-width: 1000px;
+    margin: 80px auto;
+    padding: 40px;
+}
+
+/* header */
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+h1 { font-size: 32px; margin-bottom: 5px; }
+
+.subtitle {
+    color: #64748b;
+    margin-bottom: 35px;
+    font-size: 14px;
+}
+
+/* screenshot icon */
+.screenshot-icon {
+    padding: 10px;
+    border-radius: 10px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.screenshot-icon:hover {
+    background: #f1f5f9;
+}
+
+.screenshot-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+/* input */
+.input-section {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 40px;
+}
+
+input {
+    flex: 1;
+    padding: 16px;
+    font-size: 18px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+}
+
+/* play button */
+.icon-btn {
+    padding: 14px 22px;
+    border-radius: 12px;
+    border: none;
+    background: #111827;
+    color: white;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.icon-btn:hover {
+    background: #6366f1;
+}
+
+.icon-btn svg {
+    width: 18px;
+    height: 18px;
+}
+
+/* cards */
+.grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.card {
+    background: white;
+    padding: 24px;
+    border-radius: 16px;
+    border: 1px solid #e2e8f0;
+}
+
+.highlight {
+    background: #111827;
+    color: white;
+    cursor: pointer;
+}
+
+.toggle svg {
+    width: 16px;
+    height: 16px;
+    float: right;
+}
+
+.label {
+    font-size: 13px;
+    color: #64748b;
+}
+
+.value {
+    font-size: 26px;
+    font-weight: 600;
+}
+
+.subvalue {
+    margin-top: 8px;
+    font-size: 14px;
+    color: #cbd5f5;
+}
+
+/* ✅ FIXED METRICS GRID */
+.metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-top: 25px;
+}
+
+.metric {
+    background: white;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+}
+
+.metric strong {
+    display: block;
+    margin-top: 4px;
+}
+
+/* toggle animation */
+.details {
+    margin-top: 25px;
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(-5px);
+    transition: all 0.35s ease;
+}
+
+.details.show {
+    max-height: 500px;
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* slabs */
+.slab {
+    margin-bottom: 15px;
+}
+
+.slab-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 6px;
+}
+
+.slab-bar {
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.slab-fill {
+    height: 100%;
+    background: #111827;
+    transition: width 0.6s ease;
+}
+</style>
+</head>
+
+<body>
+
+<div class="wrapper" id="capture">
+
+    <div class="header">
+        <h1>Take-home Calculator</h1>
+
+        <div class="screenshot-icon" onclick="takeScreenshot()">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M3 7h4l2-2h6l2 2h4v12H3z"/>
+                <circle cx="12" cy="13" r="4"/>
+            </svg>
+        </div>
+    </div>
+
+    <div class="subtitle">Clean breakdown • Smart insights</div>
+
+    <div class="input-section">
+        <input type="text" id="salary" placeholder="Enter yearly salary (₹)">
+
+        <button class="icon-btn" onclick="calculate()">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <polygon points="5,3 19,12 5,21"></polygon>
+            </svg>
+        </button>
+    </div>
+
+    <div id="results"></div>
+</div>
+
+<script>
+
+document.getElementById("salary").addEventListener("input", function(e) {
+    let value = e.target.value.replace(/,/g, '').replace(/[^\d]/g, '');
+    if (!value) return e.target.value = '';
+    e.target.value = Number(value).toLocaleString("en-IN");
+});
+
+function getNumericValue() {
+    return parseFloat(document.getElementById("salary").value.replace(/,/g, ''));
+}
+
+function format(n) {
+    return "₹" + Math.round(n).toLocaleString("en-IN");
+}
+
+function animateValue(el, end) {
+    let start = 0;
+    let duration = 600;
+    let startTime = null;
+
+    function step(timestamp) {
+        if (!startTime) startTime = timestamp;
+        let progress = timestamp - startTime;
+        let value = Math.min(progress / duration, 1) * end;
+        el.innerText = format(value);
+        if (progress < duration) requestAnimationFrame(step);
+    }
+
+    requestAnimationFrame(step);
+}
+
+function calculate() {
+    let income = getNumericValue();
+    if (!income) return;
+
+    const deduction = 75000;
+    const professionalTax = 2500;
+
+    let taxableIncome = Math.max(0, income - deduction);
+
+    let slabs = [
+        { min: 0, max: 400000, rate: 0 },
+        { min: 400000, max: 800000, rate: 0.05 },
+        { min: 800000, max: 1200000, rate: 0.10 },
+        { min: 1200000, max: 1600000, rate: 0.15 },
+        { min: 1600000, max: 2000000, rate: 0.20 },
+        { min: 2000000, max: 2400000, rate: 0.25 },
+        { min: 2400000, max: Infinity, rate: 0.30 }
+    ];
+
+    let tax = 0;
+    let slabTaxes = [];
+    let breakdownHTML = "";
+
+    slabs.forEach(s => {
+        if (taxableIncome > s.min) {
+            let taxable = Math.min(taxableIncome, s.max) - s.min;
+            let t = taxable * s.rate;
+            tax += t;
+            slabTaxes.push({ tax: t, label: `${format(s.min)} – ${s.max === Infinity ? "∞" : format(s.max)}` });
+        }
+    });
+
+    let cess = tax * 0.04;
+    let totalTax = tax + cess + professionalTax;
+
+    let monthlyTax = totalTax / 12;
+    let monthlyIncome = (income - totalTax) / 12;
+    let yearlyInHand = income - totalTax;
+
+    slabTaxes.forEach(s => {
+        let percent = (s.tax / tax) * 100;
+
+        breakdownHTML += `
+            <div class="slab">
+                <div class="slab-top">
+                    <span>${s.label}</span>
+                    <span>${format(s.tax)} • ${percent.toFixed(1)}%</span>
+                </div>
+                <div class="slab-bar">
+                    <div class="slab-fill" style="width:${percent}%"></div>
+                </div>
+            </div>
+        `;
+    });
+
+    document.getElementById("results").innerHTML = `
+        <div class="grid">
+            <div class="card">
+                <div class="label">Monthly In-hand</div>
+                <div class="value" id="monthlyIncome"></div>
+            </div>
+
+            <div class="card highlight" onclick="toggleDetails()">
+                <div class="label">
+                    Total Tax 
+                    <span id="toggleIcon" class="toggle"></span>
+                </div>
+                <div class="value" id="totalTax"></div>
+                <div class="subvalue">Monthly Tax: <span id="monthlyTax"></span></div>
+            </div>
+        </div>
+
+        <div class="metrics">
+            <div class="metric">Standard Deduction<strong id="deduction"></strong></div>
+            <div class="metric">Taxable Income<strong id="taxableIncome"></strong></div>
+            <div class="metric">Tax Before Cess<strong id="taxBeforeCess"></strong></div>
+            <div class="metric">Cess (4%)<strong id="cess"></strong></div>
+            <div class="metric">Professional Tax<strong id="professionalTax"></strong></div>
+            <div class="metric">Yearly In-hand<strong id="yearlyInHand"></strong></div>
+        </div>
+
+        <div id="details" class="details">
+            ${breakdownHTML}
+        </div>
+    `;
+
+    document.getElementById("toggleIcon").innerHTML = `
+        <svg fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>`;
+
+    animateValue(document.getElementById("monthlyIncome"), monthlyIncome);
+    animateValue(document.getElementById("totalTax"), totalTax);
+    animateValue(document.getElementById("monthlyTax"), monthlyTax);
+    animateValue(document.getElementById("yearlyInHand"), yearlyInHand);
+    animateValue(document.getElementById("deduction"), deduction);
+    animateValue(document.getElementById("taxableIncome"), taxableIncome);
+    animateValue(document.getElementById("taxBeforeCess"), tax);
+    animateValue(document.getElementById("cess"), cess);
+    animateValue(document.getElementById("professionalTax"), professionalTax);
+}
+
+function toggleDetails() {
+    let el = document.getElementById("details");
+    let icon = document.getElementById("toggleIcon");
+
+    el.classList.toggle("show");
+
+    icon.innerHTML = el.classList.contains("show")
+        ? `<svg fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24">
+             <line x1="5" y1="12" x2="19" y2="12"/>
+           </svg>`
+        : `<svg fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24">
+             <line x1="12" y1="5" x2="12" y2="19"/>
+             <line x1="5" y1="12" x2="19" y2="12"/>
+           </svg>`;
+}
+
+function takeScreenshot() {
+    html2canvas(document.getElementById("capture")).then(canvas => {
+        let link = document.createElement("a");
+        link.download = "salary.png";
+        link.href = canvas.toDataURL();
+        link.click();
+    });
+}
+
+</script>
+
+</body>
+</html>
